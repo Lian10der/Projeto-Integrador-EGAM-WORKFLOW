@@ -16,6 +16,7 @@ interface ProjetoDetalheProps {
   projeto: Projeto;
   leis?: LeiResumo[];
   base?: string;
+  onMudarStatus?: (projeto: Projeto) => void;
   onExcluir?: (projeto: Projeto) => void;
 }
 
@@ -46,7 +47,13 @@ function tamanho(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function ProjetoDetalhe({ projeto, leis = [], base = '/projetos', onExcluir }: ProjetoDetalheProps) {
+export function ProjetoDetalhe({
+  projeto,
+  leis = [],
+  base = '/projetos',
+  onMudarStatus,
+  onExcluir,
+}: ProjetoDetalheProps) {
   const [documentos, setDocumentos] = useState<Documento[]>([]);
   const [erroDocs, setErroDocs] = useState<string | null>(null);
 
@@ -75,6 +82,15 @@ export function ProjetoDetalhe({ projeto, leis = [], base = '/projetos', onExclu
   return (
     <div className={styles.detalheContainer}>
       <div className={styles.headerAcoes}>
+        {onMudarStatus && base === '/projetos' && (
+          <button
+            type="button"
+            className="button button--cyan"
+            onClick={() => onMudarStatus(projeto)}
+          >
+            Alterar status
+          </button>
+        )}
         {onExcluir && base === '/projetos' && (
           <button
             type="button"
