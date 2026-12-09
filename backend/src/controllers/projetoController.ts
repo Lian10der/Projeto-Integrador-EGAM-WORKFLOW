@@ -167,12 +167,35 @@ const TRANSICOES_VALIDAS: Record<string, string[]> = {
   em_analise: ['aprovado', 'reprovado'],
 };
 
+export async function listarTransicoesStatus(req: Request, res: Response) {
+  const projetoId = String(req.params.id ?? '');
+  if (!/^\d+$/.test(projetoId)) {
+    return res.status(404).json({ error: 'Projeto não encontrado.' });
+  }
+
+  const { data: projeto, error } = await supabase
+    .from('projetos')
+    .select('status')
+    .eq('id', projetoId)
+    .maybeSingle();
+
+  if (error) return res.status(400).json({ error: error.message });
+  if (!projeto) return res.status(404).json({ error: 'Projeto não encontrado.' });
+
+  const statusAtual = String(projeto.status ?? '');
+  return res.json({
+    status_atual: statusAtual,
+    transicoes_permitidas: TRANSICOES_VALIDAS[statusAtual] ?? [],
+  });
+}
+
 export async function atualizarStatusHistorico(req: Request, res: Response) {
   try {
     const dados = req.body ?? {};
     const projetoId = String(req.params.id ?? dados.id ?? '');
     const statusNovo = lerTexto(dados.status_novo);
-    const observacao = dados.observacao ?? null;
+    const observacao = lerTexto(dados.observacao) || null;
+    const parecerTecnico = lerTexto(dados.parecer_tecnico);
 
     // O usuário logado vem do token, nunca do corpo da requisição.
     const authUser = res.locals.authUser as { id: string } | undefined;
@@ -184,6 +207,17 @@ export async function atualizarStatusHistorico(req: Request, res: Response) {
 
     if (!STATUS_VALIDOS.includes(statusNovo)) {
       return res.status(400).json({ error: 'Status inválido.' });
+    }
+
+    if (statusNovo === 'reprovado' && !observacao) {
+      return res.status(400).json({ error: 'A observação é obrigatória para reprovar um projeto.' });
+    }
+
+    if (
+      (statusNovo === 'aprovado' || statusNovo === 'reprovado') &&
+      !parecerTecnico
+    ) {
+      return res.status(400).json({ error: 'O parecer técnico é obrigatório para aprovar ou reprovar.' });
     }
 
     const { data: projetoAtual, error: errBusca } = await supabase
@@ -209,6 +243,10 @@ export async function atualizarStatusHistorico(req: Request, res: Response) {
       data_atualizacao: new Date(),
     };
 
+    if (statusNovo === 'aprovado' || statusNovo === 'reprovado') {
+      dadosAtualizacao.parecer_tecnico = parecerTecnico;
+    }
+
     if (statusAnterior === 'rascunho' && statusNovo === 'submetido') {
       dadosAtualizacao.data_submissao = new Date();
     }
@@ -217,7 +255,8 @@ export async function atualizarStatusHistorico(req: Request, res: Response) {
       .from('projetos')
       .update(dadosAtualizacao)
       .eq('id', projetoId)
-      .select();
+      .select()
+      .single();
 
     if (errUpdate) return res.status(400).json({ error: errUpdate.message });
 
@@ -319,34 +358,5 @@ export async function excluirProjeto(req: Request, res: Response) {
     return res.status(204).send();
   } catch {
     return res.status(500).json({ error: 'Erro ao excluir projeto.' });
-  }
-}
-
-export async function atualizarStatusLivre(req: Request, res: Response) {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-
-    if (!status) {
-      return res.status(400).json({ error: 'O status é obrigatório.' });
-    }
-
-    const statusValidos = ['rascunho', 'submetido', 'em_analise', 'aprovado', 'reprovado'];
-    if (!statusValidos.includes(status)) {
-      return res.status(400).json({ error: 'Status inválido.' });
-    }
-
-    const { data, error } = await supabase
-      .from('projetos')
-      .update({ status, data_atualizacao: new Date().toISOString() })
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (error) return res.status(400).json({ error: error.message });
-
-    return res.json({ message: 'Status atualizado.', data });
-  } catch {
-    return res.status(500).json({ error: 'Erro ao atualizar status.' });
   }
 }

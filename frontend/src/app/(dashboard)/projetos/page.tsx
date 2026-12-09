@@ -10,8 +10,15 @@ import { ProjetoCard } from '@/components/projetos/ProjetoCard';
 import { Modal } from '@/components/ui/Modal';
 import ProjetoForm from '@/components/projetos/ProjetoForm';
 import { ProjetoDetalhe } from '@/components/projetos/ProjetoDetalhe';
-import type { Projeto, StatusProjeto } from '@/types/projeto';
+import {
+  STATUS_LABEL,
+  STATUS_PROJETO,
+  type Projeto,
+  type StatusProjeto,
+} from '@/types/projeto';
 import { API_URL } from '@/lib/sessao';
+
+const STATUS_VALIDOS = new Set<string>(STATUS_PROJETO);
 
 function ProjetosContent() {
   const router = useRouter();
@@ -34,6 +41,14 @@ function ProjetosContent() {
   );
   const [projetoSelecionado, setProjetoSelecionado] = useState<Projeto | null>(null);
   const [projetoEditando, setProjetoEditando] = useState<Projeto | null>(null);
+  const [projetoStatus, setProjetoStatus] = useState<Projeto | null>(null);
+  const [transicoesPermitidas, setTransicoesPermitidas] = useState<StatusProjeto[]>([]);
+  const [statusNovo, setStatusNovo] = useState<StatusProjeto | ''>('');
+  const [observacaoStatus, setObservacaoStatus] = useState('');
+  const [parecerTecnico, setParecerTecnico] = useState('');
+  const [carregandoTransicoes, setCarregandoTransicoes] = useState(false);
+  const [salvandoStatus, setSalvandoStatus] = useState(false);
+  const [erroStatus, setErroStatus] = useState<string | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem('igam_token');
@@ -112,29 +127,126 @@ function ProjetosContent() {
     return () => clearTimeout(timer);
   }, [fetchProjetos]);
 
-  const handleMudarStatus = async (projeto: Projeto, novoStatus: StatusProjeto) => {
+  const abrirModalStatus = async (projeto: Projeto) => {
+    setProjetoStatus(projeto);
+    setTransicoesPermitidas([]);
+    setStatusNovo('');
+    setObservacaoStatus('');
+    setParecerTecnico('');
+    setErroStatus(null);
+    setCarregandoTransicoes(true);
+
     try {
       const token = localStorage.getItem('igam_token');
+      const res = await fetch(`${API_URL}/projetos/${projeto.id}/status-transicoes`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({})) as {
+        error?: string;
+        transicoes_permitidas?: unknown;
+      };
+      if (!res.ok) {
+        if (res.status === 401) {
+          router.push('/login');
+          return;
+        }
+        throw new Error(data.error || 'Não foi possível carregar as transições.');
+      }
 
-      const res = await fetch(`${API_URL}/projetos/${projeto.id}/status-livre`, {
+      if (!Array.isArray(data.transicoes_permitidas)) {
+        throw new Error('A API retornou transições inválidas.');
+      }
+
+      const transicoes = data.transicoes_permitidas.filter(
+        (status): status is StatusProjeto =>
+          typeof status === 'string' && STATUS_VALIDOS.has(status)
+      );
+      setTransicoesPermitidas(transicoes);
+      setStatusNovo(transicoes[0] ?? '');
+    } catch (err) {
+      setErroStatus(
+        err instanceof Error ? err.message : 'Erro ao carregar as transições de status.'
+      );
+    } finally {
+      setCarregandoTransicoes(false);
+    }
+  };
+
+  const fecharModalStatus = () => {
+    if (salvandoStatus) return;
+    setProjetoStatus(null);
+    setErroStatus(null);
+  };
+
+  const salvarStatus = async (evento: React.FormEvent<HTMLFormElement>) => {
+    evento.preventDefault();
+    if (!projetoStatus || !statusNovo) return;
+
+    const observacao = observacaoStatus.trim();
+    const parecer = parecerTecnico.trim();
+    if (statusNovo === 'reprovado' && !observacao) {
+      setErroStatus('Informe a observação para reprovar o projeto.');
+      return;
+    }
+    if ((statusNovo === 'aprovado' || statusNovo === 'reprovado') && !parecer) {
+      setErroStatus('Informe o parecer técnico para aprovar ou reprovar o projeto.');
+      return;
+    }
+
+    setSalvandoStatus(true);
+    setErroStatus(null);
+    try {
+      const token = localStorage.getItem('igam_token');
+      const res = await fetch(`${API_URL}/projetos/${projetoStatus.id}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ status: novoStatus }),
+        body: JSON.stringify({
+          status_novo: statusNovo,
+          observacao: observacao || null,
+          parecer_tecnico: parecer || null,
+        }),
       });
-
+      const data = await res.json().catch(() => ({})) as {
+        error?: string;
+        data?: Projeto;
+      };
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          router.push('/login');
+          return;
+        }
         throw new Error(data.error || 'Erro ao atualizar o status.');
       }
 
+      const atualizado = data.data;
       setProjetos((prev) =>
-        prev.map((p) => (p.id === projeto.id ? { ...p, status: novoStatus } : p))
+        prev.map((projeto) =>
+          projeto.id === projetoStatus.id
+            ? {
+                ...projeto,
+                status: atualizado?.status ?? statusNovo,
+                parecer_tecnico: atualizado?.parecer_tecnico ?? projeto.parecer_tecnico,
+              }
+            : projeto
+        )
       );
+      setProjetoSelecionado((prev) =>
+        prev?.id === projetoStatus.id
+          ? {
+              ...prev,
+              status: atualizado?.status ?? statusNovo,
+              parecer_tecnico: atualizado?.parecer_tecnico ?? prev.parecer_tecnico,
+            }
+          : prev
+      );
+      setProjetoStatus(null);
     } catch (err) {
-      throw new Error(err instanceof Error ? err.message : 'Erro de conexão.');
+      setErroStatus(err instanceof Error ? err.message : 'Erro ao atualizar o status.');
+    } finally {
+      setSalvandoStatus(false);
     }
   };
 
@@ -212,13 +324,105 @@ function ProjetosContent() {
                     projeto={projeto}
                     onVerDetalhes={setProjetoSelecionado}
                     onEditar={setProjetoEditando}
-                    onMudarStatus={handleMudarStatus}
+                    onMudarStatus={abrirModalStatus}
                   />
                 ))}
               </div>
             )}
           </PageContent>
         </div>
+
+        <Modal
+          isOpen={!!projetoStatus}
+          onClose={fecharModalStatus}
+          title="Alterar status do projeto"
+          maxWidth="560px"
+        >
+          {projetoStatus && (
+            <form onSubmit={salvarStatus} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <p>
+                Status atual: <strong>{STATUS_LABEL[projetoStatus.status as StatusProjeto] ?? projetoStatus.status ?? '—'}</strong>
+              </p>
+
+              {carregandoTransicoes && <p className="empty-state">Carregando transições permitidas...</p>}
+
+              {erroStatus && (
+                <div className="form-error" role="alert">
+                  {erroStatus}
+                </div>
+              )}
+
+              {!carregandoTransicoes && !erroStatus && transicoesPermitidas.length === 0 && (
+                <p className="empty-state">Não há transições de status permitidas para este projeto.</p>
+              )}
+
+              {!carregandoTransicoes && transicoesPermitidas.length > 0 && (
+                <>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="novo-status">Novo status</label>
+                    <select
+                      id="novo-status"
+                      value={statusNovo}
+                      onChange={(evento) => setStatusNovo(evento.target.value as StatusProjeto)}
+                      required
+                      disabled={salvandoStatus}
+                    >
+                      {transicoesPermitidas.map((status) => (
+                        <option key={status} value={status}>{STATUS_LABEL[status]}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {statusNovo === 'reprovado' && (
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="observacao-status">Observação da reprovação</label>
+                      <textarea
+                        id="observacao-status"
+                        value={observacaoStatus}
+                        onChange={(evento) => setObservacaoStatus(evento.target.value)}
+                        required
+                        rows={4}
+                        disabled={salvandoStatus}
+                      />
+                    </div>
+                  )}
+
+                  {(statusNovo === 'aprovado' || statusNovo === 'reprovado') && (
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="parecer-tecnico">Parecer técnico</label>
+                      <textarea
+                        id="parecer-tecnico"
+                        value={parecerTecnico}
+                        onChange={(evento) => setParecerTecnico(evento.target.value)}
+                        required
+                        rows={4}
+                        disabled={salvandoStatus}
+                      />
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                    <button
+                      type="button"
+                      className="button button--secondary"
+                      onClick={fecharModalStatus}
+                      disabled={salvandoStatus}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      className="button button--cyan"
+                      disabled={salvandoStatus || carregandoTransicoes}
+                    >
+                      {salvandoStatus ? 'Salvando...' : 'Salvar status'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </form>
+          )}
+        </Modal>
 
         <Modal isOpen={modalCriarAberto} onClose={() => setModalCriarAberto(false)} title="Cadastrar Novo Projeto" maxWidth="700px">
           <ProjetoForm

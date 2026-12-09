@@ -6,8 +6,8 @@ import {
   buscarProjetoPorId,
   criarProjeto,
   atualizarStatusHistorico,
+  listarTransicoesStatus,
   excluirProjeto,
-  atualizarStatusLivre
 } from '../controllers/projetoController.js';
 import { atualizarProjeto } from '../controllers/projetoEdicaoController.js';
 import {
@@ -37,13 +37,12 @@ router.get('/', listarProjetos);
 router.post('/', criarProjeto);
 router.get('/:id', buscarProjetoPorId);
 
+router.get('/:id/status-transicoes', listarTransicoesStatus);
 router.patch('/:id/status', atualizarStatusHistorico);
 router.patch('/status', atualizarStatusHistorico);
 
 // Edição (vem depois de /status)
 router.patch('/:id', atualizarProjeto);
-
-router.patch('/:id/status-livre', atualizarStatusLivre);
 
 router.get('/:id/documentos', listarDocumentos);
 router.post('/:id/documentos', uploadPdf, adicionarDocumento);
