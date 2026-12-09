@@ -42,9 +42,6 @@ export function Header() {
     if (pathname.includes('/ongs')) {
       return 'Aqui você aprova ou recusa o cadastro de novas organizações (ONGs).';
     }
-    if (pathname.includes('/kanban')) {
-      return 'Quadro Kanban. Arraste os cards para atualizar o status dos projetos.';
-    }
     return 'EGAM Workflow - Sistema de gestão e triagem de projetos sociais do Instituto Genésio Antônio Mendes.';
   };
 
