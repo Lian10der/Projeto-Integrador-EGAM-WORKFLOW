@@ -5,6 +5,7 @@ import type { Projeto, StatusProjeto } from '@/types/projeto';
 import { STATUS_LABEL } from '@/types/projeto';
 import { abrirRelatorio } from '@/lib/relatorio';
 import { abrirDocumento, listarDocumentosDoProjeto, type Documento } from '@/lib/documentos';
+import styles from './ProjetoDetalhe.module.css';
 
 interface LeiResumo {
   id: number;
@@ -72,14 +73,13 @@ export function ProjetoDetalhe({ projeto, leis = [], base = '/projetos', onExclu
       : '—';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+    <div className={styles.detalheContainer}>
+      <div className={styles.headerAcoes}>
         {onExcluir && base === '/projetos' && (
           <button
             type="button"
-            className="button button--secondary"
+            className={styles.btnExcluir}
             onClick={() => onExcluir(projeto)}
-            style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
           >
             Excluir Projeto
           </button>
@@ -143,83 +143,66 @@ export function ProjetoDetalhe({ projeto, leis = [], base = '/projetos', onExclu
         <Campo label="Fim da execução" valor={data(projeto.data_fim_execucao)} />
       </Secao>
 
-      <section>
-        <h3 style={tituloSecao}>8. Documentos</h3>
+      <section className={styles.secao}>
+        <h3 className={styles.tituloSecao}>8. Documentos</h3>
 
-        {erroDocs && <p className="form-error">{erroDocs}</p>}
+        {erroDocs && <p className={`form-error ${styles.erro}`}>{erroDocs}</p>}
 
         {!erroDocs && documentos.length === 0 && (
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Nenhum documento anexado.</p>
+          <p className={styles.aviso}>Nenhum documento anexado.</p>
         )}
 
-        {documentos.map((doc) => (
-          <div
-            key={doc.id}
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '10px 0',
-              borderBottom: '1px solid var(--border)',
-              fontSize: '13px',
-            }}
-          >
-            <span style={{ minWidth: 0, wordBreak: 'break-word' }}>
-              {doc.nome_original}
-              {doc.tamanho_bytes ? (
-                <span style={{ color: 'var(--text-muted)' }}> ({tamanho(doc.tamanho_bytes)})</span>
-              ) : null}
-            </span>
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() =>
-                abrirDocumento(projeto.id, doc.id, base).catch((err: Error) => alert(err.message))
-              }
-            >
-              Abrir
-            </button>
-          </div>
-        ))}
+        <div className={styles.docContainer}>
+          {documentos.map((doc) => (
+            <div key={doc.id} className={styles.docItem}>
+              <span className={styles.docInfo}>
+                {doc.nome_original}
+                {doc.tamanho_bytes ? (
+                  <span className={styles.docTamanho}>({tamanho(doc.tamanho_bytes)})</span>
+                ) : null}
+              </span>
+              <div className={styles.docAcoes}>
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  onClick={() =>
+                    abrirDocumento(projeto.id, doc.id, base).catch((err: Error) => alert(err.message))
+                  }
+                >
+                  Abrir
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );
 }
 
-const tituloSecao: React.CSSProperties = {
-  fontSize: '14px',
-  color: 'var(--primary)',
-  borderBottom: '1px solid var(--border)',
-  paddingBottom: '8px',
-  marginBottom: '12px',
-};
-
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section>
-      <h3 style={tituloSecao}>{titulo}</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '13px' }}>
-        {children}
-      </div>
+    <section className={styles.secao}>
+      <h3 className={styles.tituloSecao}>{titulo}</h3>
+      <div className={styles.grid}>{children}</div>
     </section>
   );
 }
 
 function Campo({ label, valor }: { label: string; valor: string }) {
   return (
-    <div style={{ minWidth: 0, wordBreak: 'break-word' }}>
-      <span style={{ color: 'var(--text-muted)' }}>{label}: </span>
-      <span>{valor}</span>
+    <div className={styles.campo}>
+      <span className={styles.label}>{label}: </span>
+      <span className={styles.valor}>{valor}</span>
     </div>
   );
 }
 
 function CampoLongo({ label, valor }: { label: string; valor: string | null }) {
   return (
-    <div style={{ gridColumn: '1 / -1', lineHeight: '1.6' }}>
-      <span style={{ color: 'var(--text-muted)' }}>{label}: </span>
-      <span>{texto(valor)}</span>
+    <div className={styles.campoLongo}>
+      <span className={styles.label}>{label}: </span>
+      <span className={styles.valor}>{texto(valor)}</span>
     </div>
   );
 }

@@ -1,0 +1,120 @@
+.detalheContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  color: #1F2937;
+}
+
+.headerAcoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.btnExcluir {
+  background-color: transparent;
+  border: 1px solid #FCA5A5;
+  color: #DC2626;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btnExcluir:hover {
+  background-color: #FEF2F2;
+}
+
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tituloSecao {
+  font-size: 15px;
+  font-weight: 600;
+  color: #00c4cc;
+  border-bottom: 1px solid #E5E7EB;
+  padding-bottom: 8px;
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 0;
+}
+
+.campo {
+  min-width: 0;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.campoLongo {
+  grid-column: 1 / -1;
+  line-height: 1.5;
+}
+
+.label {
+  color: #6B7280;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.valor {
+  color: #1F2937;
+  font-size: 14px;
+  margin: 0;
+  display: inline;
+}
+
+.docContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.docItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background-color: #F8FAFC;
+  border: 1px solid #E5E7EB;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.docInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.docTamanho {
+  color: #6B7280;
+  font-size: 12px;
+}
+
+.docAcoes {
+  display: flex;
+  gap: 8px;
+}
+
+.aviso {
+  font-size: 13px;
+  color: #6B7280;
+  margin: 0;
+}
+
+.erro {
+  color: #991B1B;
+  font-size: 13px;
+}

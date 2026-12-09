@@ -176,10 +176,19 @@ export async function registrarOng(req: Request, res: Response) {
 export async function editarOng(req: Request, res: Response) {
   try {
     const email = String(req.params.email ?? '').trim().toLowerCase();
-    const { nome, cnpj, status } = req.body;
+    const { nome, cnpj, status, senha } = req.body;
 
     const conta = await buscarContaPorEmail(email);
     if (!conta) return res.status(404).json({ error: 'ONG não encontrada.' });
+
+    if (senha) {
+      const { error: errSenha } = await supabase.auth.admin.updateUserById(conta.id, {
+        password: senha,
+      });
+      if (errSenha) {
+        return res.status(400).json({ error: `Erro ao atualizar a senha: ${errSenha.message}` });
+      }
+    }
 
     const { error } = await supabase.auth.admin.updateUserById(conta.id, {
       app_metadata: {
