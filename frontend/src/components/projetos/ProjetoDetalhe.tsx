@@ -73,6 +73,18 @@ export function ProjetoDetalhe({
     };
   }, [projeto.id, base]);
 
+  async function abrirDocumentoProjeto(documento: Documento) {
+    setErroAbertura(null);
+    setAbrindoId(documento.id);
+    try {
+      await abrirDocumento(projeto.id, documento.id, base);
+    } catch (error) {
+      setErroAbertura(error instanceof Error ? error.message : 'Erro ao abrir o documento.');
+    } finally {
+      setAbrindoId(null);
+    }
+  }
+
   const statusLabel = STATUS_LABEL[projeto.status as StatusProjeto] ?? projeto.status ?? '—';
   const lei = leis.find((l) => l.id === projeto.lei_incentivo_id);
   const leiTexto = lei
