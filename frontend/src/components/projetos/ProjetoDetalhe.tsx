@@ -177,6 +177,7 @@ export function ProjetoDetalhe({
         <h3 className={styles.tituloSecao}>8. Documentos</h3>
 
         {erroDocs && <p className={`form-error ${styles.erro}`}>{erroDocs}</p>}
+        {erroAbertura && <p className={`form-error ${styles.erro}`}>{erroAbertura}</p>}
 
         {!erroDocs && documentos.length === 0 && (
           <p className={styles.aviso}>Nenhum documento anexado.</p>
@@ -195,11 +196,10 @@ export function ProjetoDetalhe({
                 <button
                   type="button"
                   className="button button--secondary"
-                  onClick={() =>
-                    abrirDocumento(projeto.id, doc.id, base).catch((err: Error) => alert(err.message))
-                  }
+                  disabled={abrindoId === doc.id}
+                  onClick={() => void abrirDocumentoProjeto(doc)}
                 >
-                  Abrir
+                  {abrindoId === doc.id ? 'Abrindo...' : 'Abrir'}
                 </button>
               </div>
             </div>
