@@ -56,6 +56,8 @@ export function ProjetoDetalhe({
 }: ProjetoDetalheProps) {
   const [documentos, setDocumentos] = useState<Documento[]>([]);
   const [erroDocs, setErroDocs] = useState<string | null>(null);
+  const [erroAbertura, setErroAbertura] = useState<string | null>(null);
+  const [abrindoId, setAbrindoId] = useState<number | null>(null);
 
   useEffect(() => {
     let ativo = true;
